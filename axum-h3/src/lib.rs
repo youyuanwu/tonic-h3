@@ -169,7 +169,22 @@ where
 
     let req = Request::from_parts(parts, H3IncomingServer::new(r));
     tracing::trace!("serving request call service");
-    let res = service.call(req).await?;
+    // Drop the service future, and with it the handler, once the client stops
+    // the response: nothing it produces can be delivered anymore.
+    let res = {
+        let call = std::pin::pin!(service.call(req));
+        let stopped = std::pin::pin!(w.stopped());
+        match futures::future::select(call, stopped).await {
+            futures::future::Either::Left((res, _)) => res?,
+            futures::future::Either::Right((Ok(Some(code)), _)) => {
+                tracing::debug!("client stopped the response with {code}, dropping the service");
+                return Ok(());
+            }
+            // The response can no longer be stopped; finish the call as usual.
+            futures::future::Either::Right((Ok(None), call)) => call.await?,
+            futures::future::Either::Right((Err(e), _)) => return Err(e.into()),
+        }
+    };
 
     let (res_h, res_b) = res.into_parts();
 
