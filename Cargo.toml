@@ -5,8 +5,8 @@ package.edition = "2024"
 
 [workspace.dependencies]
 futures = "0.3"
-h3 = { version = "0.0.8" }
-h3-quinn = "0.0.10"
+h3 = { version = "0.0.9" }
+h3-quinn = "0.0.12"
 http = "1"
 hyper = { version = "1" , default-features = false}
 hyper-util = { version = "0.1", default-features = false, features = ["service", "tokio"] }
@@ -29,7 +29,7 @@ tracing-subscriber = { version = "0.3", default-features = false, features = [
 ] }
 trait-variant = "0.1"
 s2n-quic = { version = "1", default-features = false, features = ["provider-tls-rustls", "provider-address-token-default"] }
-msquic-h3 = { version = "0.0.7", features = [] }
+msquic-h3 = { version = "0.0.8", features = [] }
 msquic = { version = "2.5.1-beta", default-features = false, features = ["find"] }
 
 axum = {version = "0.8", default-features = false}
@@ -43,9 +43,15 @@ hdrhistogram = { version = "7", default-features = false }
 serde_json = "1"
 
 # quiche-h3 bridge crate (implements the h3::quic traits over tokio-quiche)
-quiche-h3 = "0.0.4"
+quiche-h3 = "0.0.5"
 
 # crates in this workspace
 tonic-h3 = { path = "tonic-h3" }
 h3-util = { version = "0.0.6", path = "h3-util" , default-features = false }
 axum-h3 = { version = "0.0.6", path = "axum-h3" }
+
+# `quic::SendStream::poll_stopped` and `RequestStream::stopped` from hyperium/h3#404,
+# until they are released.
+[patch.crates-io]
+h3 = { git = "https://github.com/spotdemo4/h3", rev = "1e1280a9492dff2e44ad72a430b7944163cffdc8" }
+h3-quinn = { git = "https://github.com/spotdemo4/h3", rev = "1e1280a9492dff2e44ad72a430b7944163cffdc8" }
