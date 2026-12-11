@@ -269,6 +269,13 @@ where
         self.send.reset(reset_code)
     }
 
+    fn poll_stopped(
+        &mut self,
+        cx: &mut task::Context<'_>,
+    ) -> Poll<Result<Option<u64>, StreamErrorIncoming>> {
+        self.send.poll_stopped(cx)
+    }
+
     fn send_data<D: Into<WriteBuf<B>>>(&mut self, data: D) -> Result<(), StreamErrorIncoming> {
         self.send.send_data(data)
     }
@@ -458,6 +465,17 @@ where
         let _ = self
             .stream
             .reset(reset_code.try_into().unwrap_or(application::Error::UNKNOWN));
+    }
+
+    #[cfg_attr(feature = "tracing", instrument(skip_all, level = "trace"))]
+    fn poll_stopped(
+        &mut self,
+        cx: &mut task::Context<'_>,
+    ) -> Poll<Result<Option<u64>, StreamErrorIncoming>> {
+        let code = ready!(self.stream.poll_stopped(cx))
+            .map_err(convert_stream_error_to_h3_stream_error_incoming)?;
+
+        Ok(code.map(u64::from)).into()
     }
 
     #[cfg_attr(feature = "tracing", instrument(skip_all, level = "trace"))]
