@@ -51,7 +51,8 @@ h3-util = { version = "0.0.6", path = "h3-util" , default-features = false }
 axum-h3 = { version = "0.0.6", path = "axum-h3" }
 
 # `quic::SendStream::poll_stopped` and `RequestStream::stopped` from hyperium/h3#404,
-# until they are released.
+# and s2n-quic's `SendStream::poll_stopped` from aws/s2n-quic#3452, until they are released.
 [patch.crates-io]
 h3 = { git = "https://github.com/spotdemo4/h3", rev = "1e1280a9492dff2e44ad72a430b7944163cffdc8" }
 h3-quinn = { git = "https://github.com/spotdemo4/h3", rev = "1e1280a9492dff2e44ad72a430b7944163cffdc8" }
+s2n-quic = { git = "https://github.com/minhoryang/s2n-quic", rev = "ca4b306c3e88007089df007d6a0599fd979ff570" }

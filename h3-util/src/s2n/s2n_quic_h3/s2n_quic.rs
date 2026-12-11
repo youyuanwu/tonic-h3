@@ -470,11 +470,12 @@ where
     #[cfg_attr(feature = "tracing", instrument(skip_all, level = "trace"))]
     fn poll_stopped(
         &mut self,
-        _cx: &mut task::Context<'_>,
+        cx: &mut task::Context<'_>,
     ) -> Poll<Result<Option<u64>, StreamErrorIncoming>> {
-        // s2n-quic does not report a peer STOP_SENDING on an idle send stream
-        // (aws/s2n-quic#3447); it surfaces on the next send or finish.
-        Poll::Pending
+        let code = ready!(self.stream.poll_stopped(cx))
+            .map_err(convert_stream_error_to_h3_stream_error_incoming)?;
+
+        Ok(code.map(u64::from)).into()
     }
 
     #[cfg_attr(feature = "tracing", instrument(skip_all, level = "trace"))]

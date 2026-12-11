@@ -42,14 +42,60 @@ async fn endless_handler(State(signals): State<HandlerSignals>) -> axum::http::S
 #[tokio::test]
 #[test_log::test]
 async fn server_drops_handler_when_client_stops_response() {
+    let addr: SocketAddr = "127.0.0.1:0".parse().unwrap();
+    let ep = crate::make_quinn_server_endpoint(addr);
+    let uri: Uri = format!("https://{}/", ep.local_addr().unwrap())
+        .parse()
+        .unwrap();
+    let acceptor = h3_util::quinn::H3QuinnAcceptor::new(ep);
+    let connector = h3_util::quinn::H3QuinnConnector::new(
+        uri.clone(),
+        "localhost".to_string(),
+        crate::make_test_quinn_client_endpoint(),
+    );
+
+    server_drops_handler(acceptor, connector, uri).await;
+}
+
+#[tokio::test]
+#[test_log::test]
+async fn s2n_server_drops_handler_when_client_stops_response() {
+    let server = h3_util::s2n::s2n_quic::Server::builder()
+        .with_tls(
+            h3_util::s2n::s2n_quic::provider::tls::rustls::server::Server::from(
+                crate::make_rustls_server_config(),
+            ),
+        )
+        .unwrap()
+        .with_io("127.0.0.1:0")
+        .unwrap()
+        .start()
+        .unwrap();
+    let uri: Uri = format!("https://{}/", server.local_addr().unwrap())
+        .parse()
+        .unwrap();
+    let acceptor = h3_util::s2n::server::H3S2nAcceptor::new(server);
+    let connector = h3_util::s2n::client::H3S2nConnector::new(
+        uri.clone(),
+        "localhost".to_string(),
+        crate::make_test_s2n_client_endpoint(),
+    );
+
+    server_drops_handler(acceptor, connector, uri).await;
+}
+
+/// Serves `endless_handler` with axum-h3 on `acceptor`, cancels a call to it
+/// through `connector` once the handler runs, and asserts that the server
+/// drops the handler.
+async fn server_drops_handler(
+    acceptor: impl h3_util::server::H3Acceptor + Send + 'static,
+    connector: impl h3_util::client::H3Connector,
+    uri: Uri,
+) {
     let (started_tx, started_rx) = oneshot::channel();
     let (dropped_tx, dropped_rx) = oneshot::channel();
     let signals: HandlerSignals = Arc::new(Mutex::new(Some((started_tx, dropped_tx))));
 
-    let addr: SocketAddr = "127.0.0.1:0".parse().unwrap();
-    let ep = crate::make_quinn_server_endpoint(addr);
-    let listen_addr = ep.local_addr().unwrap();
-    let acceptor = h3_util::quinn::H3QuinnAcceptor::new(ep);
     let app = axum::Router::new()
         .route("/", post(endless_handler))
         .with_state(signals);
@@ -62,13 +108,6 @@ async fn server_drops_handler_when_client_stops_response() {
             .unwrap();
     });
 
-    let uri: Uri = format!("https://{listen_addr}/").parse().unwrap();
-    let client_endpoint = crate::make_test_quinn_client_endpoint();
-    let connector = h3_util::quinn::H3QuinnConnector::new(
-        uri.clone(),
-        "localhost".to_string(),
-        client_endpoint.clone(),
-    );
     let channel = h3_util::client::H3Connection::new(connector, uri.clone(), None);
     let mut client = h3_util::client::H3Client::new(channel);
     let body = http_body_util::Full::new(Bytes::from_static(b"request"))
