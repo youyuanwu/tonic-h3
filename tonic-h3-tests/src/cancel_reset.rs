@@ -355,3 +355,89 @@ async fn normal_upload_completes_cleanly() {
     client_endpoint.wait_idle().await;
     server.shutdown().await;
 }
+
+/// Sends a request through `connector` to a raw h3 server on `acceptor`, drops
+/// the call once the server has the request and before it sends the response
+/// headers, and returns how the server's following write failed.
+async fn cancel_before_response_headers(
+    mut acceptor: impl h3_util::server::H3Acceptor + Send + 'static,
+    connector: impl h3_util::client::H3Connector,
+    uri: Uri,
+) -> String {
+    let (received_tx, received_rx) = tokio::sync::oneshot::channel::<()>();
+    let (cancelled_tx, cancelled_rx) = tokio::sync::oneshot::channel::<()>();
+
+    let server = tokio::spawn(async move {
+        let conn = acceptor.accept().await.unwrap().expect("no connection");
+        let mut conn = h3::server::Connection::<_, Bytes>::new(conn).await.unwrap();
+        let resolver = conn.accept().await.unwrap().expect("no request");
+        let (_req, mut stream) = resolver.resolve_request().await.unwrap();
+        received_tx.send(()).unwrap();
+
+        cancelled_rx.await.unwrap();
+        // Let the client's STOP_SENDING arrive before writing.
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let res = match stream.send_response(http::Response::new(())).await {
+            Ok(()) => stream.finish().await,
+            Err(e) => Err(e),
+        };
+        res.expect_err("the client stopped the response")
+            .to_string()
+    });
+
+    let body = http_body_util::Full::new(Bytes::from_static(b"request"))
+        .map_err(|_: std::convert::Infallible| -> h3_util::Error { unreachable!() })
+        .boxed();
+    let channel = h3_util::client::H3Connection::new(connector, uri.clone(), None);
+    let mut client = h3_util::client::H3Client::new(channel);
+    let req = Request::builder()
+        .method("POST")
+        .uri(uri)
+        .body(body)
+        .unwrap();
+
+    tokio::select! {
+        res = client.send(req) => panic!("the call ended before it was cancelled: {:?}", res.map(|r| r.status())),
+        _ = received_rx => {}
+    }
+    cancelled_tx.send(()).unwrap();
+
+    tokio::time::timeout(Duration::from_secs(5), server)
+        .await
+        .expect("timed out waiting for the server")
+        .unwrap()
+}
+
+/// Primary: cancelling a call while the server holds back the response headers
+/// must stop the response with `H3_REQUEST_CANCELLED`, as cancelling after them
+/// does, instead of the transport's default code.
+#[tokio::test]
+#[test_log::test]
+async fn client_cancel_before_response_headers_stops_with_request_cancelled() {
+    let server = h3_util::s2n::s2n_quic::Server::builder()
+        .with_tls(
+            h3_util::s2n::s2n_quic::provider::tls::rustls::server::Server::from(
+                crate::make_rustls_server_config(),
+            ),
+        )
+        .unwrap()
+        .with_io("127.0.0.1:0")
+        .unwrap()
+        .start()
+        .unwrap();
+    let uri: Uri = format!("https://{}/", server.local_addr().unwrap())
+        .parse()
+        .unwrap();
+    let acceptor = h3_util::s2n::server::H3S2nAcceptor::new(server);
+    let connector = h3_util::s2n::client::H3S2nConnector::new(
+        uri.clone(),
+        "localhost".to_string(),
+        crate::make_test_s2n_client_endpoint(),
+    );
+
+    let err = cancel_before_response_headers(acceptor, connector, uri).await;
+    assert!(
+        err.contains("H3_REQUEST_CANCELLED"),
+        "expected the response to be stopped with H3_REQUEST_CANCELLED, got: {err}"
+    );
+}

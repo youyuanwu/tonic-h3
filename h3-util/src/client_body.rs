@@ -32,6 +32,17 @@ where
             _cancel_body_send: cancel_body_send,
         }
     }
+
+    /// Waits for the response headers.
+    pub(crate) async fn recv_response(
+        &mut self,
+    ) -> Result<hyper::Response<()>, h3::error::StreamError> {
+        let res = self.s.recv_response().await;
+        if res.is_err() {
+            self.finished = true;
+        }
+        res
+    }
 }
 
 impl<S, B> Drop for H3IncomingClient<S, B>
@@ -41,7 +52,8 @@ where
 {
     fn drop(&mut self) {
         if !self.finished {
-            // The incoming response body was dropped before it was fully
+            // The call was cancelled while waiting for the response headers, or
+            // the incoming response body was dropped before it was fully
             // consumed. Tell the peer to stop sending with a proper HTTP/3 code
             // (quinn would otherwise send STOP_SENDING with code 0). Best-effort:
             // ignored if the stream is already finished or reset.
