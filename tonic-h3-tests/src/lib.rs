@@ -35,6 +35,9 @@ mod buffered_reconnect;
 mod cancel_reset;
 
 #[cfg(test)]
+mod server_cancel;
+
+#[cfg(test)]
 mod uri_boundary;
 
 #[cfg(test)]
