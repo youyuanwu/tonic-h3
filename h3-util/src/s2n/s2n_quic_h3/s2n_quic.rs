@@ -269,6 +269,13 @@ where
         self.send.reset(reset_code)
     }
 
+    fn poll_stopped(
+        &mut self,
+        cx: &mut task::Context<'_>,
+    ) -> Poll<Result<Option<u64>, StreamErrorIncoming>> {
+        self.send.poll_stopped(cx)
+    }
+
     fn send_data<D: Into<WriteBuf<B>>>(&mut self, data: D) -> Result<(), StreamErrorIncoming> {
         self.send.send_data(data)
     }
@@ -458,6 +465,16 @@ where
         let _ = self
             .stream
             .reset(reset_code.try_into().unwrap_or(application::Error::UNKNOWN));
+    }
+
+    #[cfg_attr(feature = "tracing", instrument(skip_all, level = "trace"))]
+    fn poll_stopped(
+        &mut self,
+        _cx: &mut task::Context<'_>,
+    ) -> Poll<Result<Option<u64>, StreamErrorIncoming>> {
+        // s2n-quic does not report a peer STOP_SENDING on an idle send stream
+        // (aws/s2n-quic#3447); it surfaces on the next send or finish.
+        Poll::Pending
     }
 
     #[cfg_attr(feature = "tracing", instrument(skip_all, level = "trace"))]

@@ -72,11 +72,15 @@ where
         }
     };
 
-    let (w, mut r) = stream.split();
+    let (w, r) = stream.split();
 
     // Cancellation: cancel_tx is stored in H3IncomingClient.
     // When the response body is dropped, cancel_tx drops, triggering cancellation.
     let (cancel_tx, cancel_rx) = tokio::sync::oneshot::channel();
+
+    // Created before the response headers arrive, so that a call cancelled while
+    // waiting for them also stops the response with `H3_REQUEST_CANCELLED`.
+    let mut resp_body = H3IncomingClient::new(r, Some(cancel_tx));
 
     // Build the body send future with owned w and cancel support.
     let mut body_fut = Box::pin(crate::client_body::send_h3_client_body::<CONN::BS, _>(
@@ -106,7 +110,7 @@ where
 
     // return resp.
     tracing::trace!("recv header");
-    let resp = match r.recv_response().await {
+    let resp = match resp_body.recv_response().await {
         Ok(resp) => resp,
         Err(e) => {
             tracing::error!("recv header error: {e}");
@@ -119,7 +123,6 @@ where
         }
     };
     let (resp, _) = resp.into_parts();
-    let resp_body = H3IncomingClient::new(r, Some(cancel_tx));
     tracing::trace!("return resp");
     Ok(hyper::Response::from_parts(resp, resp_body))
 }
