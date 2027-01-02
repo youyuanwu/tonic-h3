@@ -1,7 +1,7 @@
 # Results — same-zone, `Standard_D2s_v5` (2026-07-23)
 
 Curated results from the apples-to-apples comparison matrix
-([`scenarios.yml`](../../../../tests/infra/ansible/scenarios.yml)): every comparable
+([archived scenarios and procedure](../../README.md#2026-07-23)): every comparable
 transport runs the exact same workload points. Raw run artifacts live in the
 git-ignored `tests/infra/ansible/results/` and are **not** committed; only these
 curated tables are.
@@ -134,19 +134,7 @@ bottleneck at large messages on this 2-vCPU SKU.
   All 20 scenarios completed with `failed = 0` and `ok` equal to the requested
   count (or full 15 s duration), so every row is a valid data point.
 
-## Reproducing
-
-Deploy the same topology and re-run the recorded matrix (see the
-[run procedure](../../run-procedure.md)):
-
-```bash
-tests/infra/scripts/deploy.sh same-zone            # Ubuntu 26.04, D2s_v5, eastus2
-cd tests/infra/ansible
-python3 inventory.py --resource-group rg-tonich3-bench-same-zone
-ansible-playbook run-bench.yml -e @scenarios.yml \
-  -e topology=same-zone -e vm_size=Standard_D2s_v5 -e region=eastus2 \
-  -e bench_port=50051 -e bench_libmsquic_version=2.5.8
-```
+## Run ID
 
 Each cell traces back to a `result-*.json` + `*.meta.json` pair in the
 git-ignored results dir (run id `2a4b0609f0fb1c40`).

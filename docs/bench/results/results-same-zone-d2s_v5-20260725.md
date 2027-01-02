@@ -1,7 +1,7 @@
 # Results — same-zone, `Standard_D2s_v5` (2026-07-25)
 
 Curated results from the apples-to-apples comparison matrix
-([`scenarios.yml`](../../../tests/infra/ansible/scenarios.yml)): every transport
+([archived scenarios and procedure](../README.md#2026-07-25)): every transport
 runs the exact same workload points. This is the first run to include **quiche**
 as a full transport (the high-concurrency stall was fixed in `quiche-h3` 0.0.3).
 Raw run artifacts live in the git-ignored `tests/infra/ansible/results/` and are
@@ -105,16 +105,7 @@ Throughput points use a fixed 15 s `duration` at steady state with a 3 s warmup
 - **Caveats:** 2 vCPU is CPU-bound for userspace QUIC at 64 KiB. `msquic`,
   `s2n-quic`, and `quiche` are experimental backends.
 
-## Reproducing
-
-```bash
-tests/infra/scripts/deploy.sh same-zone            # Ubuntu 26.04, D2s_v5, eastus2
-cd tests/infra/ansible
-python3 inventory.py --resource-group rg-tonich3-bench-same-zone
-ansible-playbook run-bench.yml -e @scenarios.yml \
-  -e topology=same-zone -e vm_size=Standard_D2s_v5 -e region=eastus2 \
-  -e bench_port=50051 -e bench_libmsquic_version=2.5.8
-```
+## Run ID
 
 Each cell traces back to a `result-*.json` + `*.meta.json` pair in the
 git-ignored results dir (run id `33dc12016ac0b0aa`).

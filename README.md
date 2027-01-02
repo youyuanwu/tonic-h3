@@ -28,7 +28,10 @@ Compatibility with grpc-dotnet with http3 is tested [here](./dotnet/).
 * Other quic wrapping crates to support alternative quic implementations.
 
 ## Benchmarks
-* [tests/bench](./tests/bench/) A gRPC echo benchmark harness (`bench-server` / `bench-client`) that compares throughput and latency across all transports (TCP+TLS baseline plus quinn/msquic/s2n-quic/quiche over HTTP/3).
+Use [net-bench](https://github.com/youyuanwu/net-bench) to compare gRPC over
+HTTP/2 with TLS and HTTP/3 with Quinn, MsQuic, s2n-quic or Quiche.
+The [archived results](./docs/bench/README.md) used the retired byte-echo
+harness and are not directly comparable to net-bench's Greeter workload.
 
 ## Get started
 Add deps to your cargo.toml

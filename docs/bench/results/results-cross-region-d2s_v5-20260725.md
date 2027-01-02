@@ -1,7 +1,7 @@
 # Results — cross-region, `Standard_D2s_v5` (2026-07-25)
 
 Curated results from the apples-to-apples comparison matrix
-([`scenarios.yml`](../../../tests/infra/ansible/scenarios.yml)): every transport
+([archived scenarios and procedure](../README.md#2026-07-25)): every transport
 runs the same workload points, now including **quiche** (`quiche-h3` 0.0.3 fixed
 the high-concurrency stall). Raw artifacts stay git-ignored; only these curated
 tables are committed. Earlier 4-transport runs are under [`archive/`](archive/).
@@ -122,18 +122,7 @@ matches on throughput but shows a ~126 ms p99.
 - **Caveats:** 2 vCPU; the c=1 point used count 2 000 (RTT floor only). `msquic`,
   `s2n-quic`, `quiche` are experimental.
 
-## Reproducing
-
-```bash
-tests/infra/scripts/deploy.sh cross-region         # eastus2 (client) + westus2 (server)
-cd tests/infra/ansible
-python3 inventory.py --resource-group rg-tonich3-bench-cross-region
-# latency point reduced to count 2000 for the ~67ms RTT link (else ~22 min/transport):
-ansible-playbook run-bench.yml -e @scenarios.yml \
-  -e '{"scenarios":[ ...scenarios.yml, but the c=1 points use count: 2000 ]}' \
-  -e topology=cross-region -e vm_size=Standard_D2s_v5 -e region=eastus2-westus2 \
-  -e bench_port=50051 -e bench_libmsquic_version=2.5.8
-```
+## Run ID
 
 Each cell traces back to a `result-*.json` + `*.meta.json` pair in the
 git-ignored results dir (run id `cd32e078a0c4c349`).
