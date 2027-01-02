@@ -1,7 +1,7 @@
 # Results — cross-zone, `Standard_D2s_v5` (2026-07-23)
 
 Curated results from the apples-to-apples comparison matrix
-([`scenarios.yml`](../../../../tests/infra/ansible/scenarios.yml)): every comparable
+([archived scenarios and procedure](../../README.md#2026-07-23)): every comparable
 transport runs the exact same workload points. Raw run artifacts live in the
 git-ignored `tests/infra/ansible/results/` and are **not** committed; only these
 curated tables are.
@@ -124,16 +124,7 @@ CPU/flow-control bound at large messages on this 2-vCPU SKU.
   `s2n-quic` are experimental. `quiche` excluded (single-stream). All 20
   scenarios completed with `failed = 0`.
 
-## Reproducing
-
-```bash
-tests/infra/scripts/deploy.sh cross-zone           # Ubuntu 26.04, D2s_v5, eastus2 z1/z2
-cd tests/infra/ansible
-python3 inventory.py --resource-group rg-tonich3-bench-cross-zone
-ansible-playbook run-bench.yml -e @scenarios.yml \
-  -e topology=cross-zone -e vm_size=Standard_D2s_v5 -e region=eastus2 \
-  -e bench_port=50051 -e bench_libmsquic_version=2.5.8
-```
+## Run ID
 
 Each cell traces back to a `result-*.json` + `*.meta.json` pair in the
 git-ignored results dir (run id `97342d50ad0a978c`).

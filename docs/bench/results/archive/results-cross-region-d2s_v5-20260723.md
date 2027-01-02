@@ -1,7 +1,7 @@
 # Results — cross-region, `Standard_D2s_v5` (2026-07-23)
 
 Curated results from the apples-to-apples comparison matrix
-([`scenarios.yml`](../../../../tests/infra/ansible/scenarios.yml)): every comparable
+([archived scenarios and procedure](../../README.md#2026-07-23)): every comparable
 transport runs the same workload points. Raw run artifacts live in the
 git-ignored `tests/infra/ansible/results/` and are **not** committed; only these
 curated tables are.
@@ -137,18 +137,7 @@ is the c=32/64 KiB **loser** — its large-payload flow control lags on this lin
   runtime — it only measures the RTT floor anyway. `msquic` / `s2n-quic` are
   experimental. `quiche` excluded (single-stream). All 20 scenarios `failed = 0`.
 
-## Reproducing
-
-```bash
-tests/infra/scripts/deploy.sh cross-region         # eastus2 (client) + westus2 (server)
-cd tests/infra/ansible
-python3 inventory.py --resource-group rg-tonich3-bench-cross-region
-# latency point reduced to count 2000 for the ~67ms RTT link:
-ansible-playbook run-bench.yml -e @scenarios.yml \
-  -e '{"scenarios":[ ...same as scenarios.yml, but the c=1 points use count: 2000 ]}' \
-  -e topology=cross-region -e vm_size=Standard_D2s_v5 -e region=eastus2-westus2 \
-  -e bench_port=50051 -e bench_libmsquic_version=2.5.8
-```
+## Run ID
 
 Each cell traces back to a `result-*.json` + `*.meta.json` pair in the
 git-ignored results dir (run id `a9a20067b0bd5448`).

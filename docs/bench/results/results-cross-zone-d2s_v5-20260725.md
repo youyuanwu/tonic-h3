@@ -1,7 +1,7 @@
 # Results — cross-zone, `Standard_D2s_v5` (2026-07-25)
 
 Curated results from the apples-to-apples comparison matrix
-([`scenarios.yml`](../../../tests/infra/ansible/scenarios.yml)): every transport
+([archived scenarios and procedure](../README.md#2026-07-25)): every transport
 runs the exact same workload points, now including **quiche** (`quiche-h3` 0.0.3
 fixed the high-concurrency stall). Raw run artifacts stay git-ignored; only these
 curated tables are committed. Earlier 4-transport runs are under [`archive/`](archive/).
@@ -98,16 +98,7 @@ a fixed count of 20 000. gRPC echo over the private inter-zone link. `tcp-tls`
 - **Caveats:** 2 vCPU is CPU-bound for userspace QUIC at 64 KiB. `msquic`,
   `s2n-quic`, and `quiche` are experimental.
 
-## Reproducing
-
-```bash
-tests/infra/scripts/deploy.sh cross-zone           # Ubuntu 26.04, D2s_v5, eastus2 z1/z2
-cd tests/infra/ansible
-python3 inventory.py --resource-group rg-tonich3-bench-cross-zone
-ansible-playbook run-bench.yml -e @scenarios.yml \
-  -e topology=cross-zone -e vm_size=Standard_D2s_v5 -e region=eastus2 \
-  -e bench_port=50051 -e bench_libmsquic_version=2.5.8
-```
+## Run ID
 
 Each cell traces back to a `result-*.json` + `*.meta.json` pair in the
 git-ignored results dir (run id `578d8708acdb0cd5`).
