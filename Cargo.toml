@@ -5,8 +5,8 @@ package.edition = "2024"
 
 [workspace.dependencies]
 futures = "0.3"
-h3 = { version = "0.0.8" }
-h3-quinn = "0.0.10"
+h3 = { version = "0.0.9" }
+h3-quinn = "0.0.12"
 http = "1"
 hyper = { version = "1" , default-features = false}
 hyper-util = { version = "0.1", default-features = false, features = ["service", "tokio"] }
